@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Airtel Mesh WiFi-6 MOP Simulator v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',system-ui,sans-serif}
+body{background:#0f172a;color:#e2e8f0;min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#1e293b}::-webkit-scrollbar-thumb{background:#475569;border-radius:3px}
+.header{background:linear-gradient(135deg,#0f172a 0%,#1e293b 50%,#0f172a 100%);padding:16px 24px;border-bottom:1px solid #334155;display:flex;justify-content:space-between;align-items:center}
+.header h1{font-size:20px;font-weight:800;background:linear-gradient(90deg,#60a5fa,#a78bfa,#f472b6);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header p{font-size:11px;color:#64748b;margin-top:2px}
+.hdr-btns{display:flex;gap:8px}
+.hdr-btns button{padding:7px 16px;border:none;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s}
+.btn-reset{background:#334155;color:#94a3b8}.btn-reset:hover{background:#475569}
+.btn-run{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff}.btn-run:hover{transform:scale(1.03)}
+.btn-export{background:#334155;color:#94a3b8}.btn-export:hover{background:#475569}
+.main{display:grid;grid-template-columns:240px 1fr 1fr;gap:0;height:calc(100vh - 60px)}
+.panel{border-right:1px solid #1e293b;overflow-y:auto;padding:12px}
+.panel-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:#64748b;margin-bottom:10px;padding-bottom:6px;border-bottom:1px solid #1e293b}
+.palette{background:#0f172a}
+.section-label{font-size:10px;font-weight:600;color:#475569;margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.issue-card{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:grab;transition:all .2s;display:flex;align-items:center;gap:8px;user-select:none}
+.issue-card:hover{border-color:#60a5fa;transform:translateX(3px);box-shadow:0 0 12px rgba(96,165,250,.15)}
+.issue-card:active{cursor:grabbing;transform:scale(.97)}
+.issue-card.standalone{border-left:3px solid #3b82f6}
+.issue-card.network{border-left:3px solid #f97316}
+.issue-card.critical{border-left:3px solid #ef4444}
+.issue-id{font-size:10px;font-weight:800;background:#334155;padding:3px 6px;border-radius:4px;min-width:28px;text-align:center;white-space:nowrap}
+.id-standalone{color:#60a5fa}.id-network{color:#fb923c}.id-critical{color:#f87171}
+.issue-name{font-size:10px;font-weight:500;color:#cbd5e1;line-height:1.3}
+.issue-tag{font-size:7px;padding:1px 4px;border-radius:2px;font-weight:600;margin-left:auto;white-space:nowrap}
+.tag-s{background:#1e3a5f;color:#60a5fa}.tag-n{background:#451a03;color:#fb923c}
+.workspace{background:#0f172a;display:flex;flex-direction:column}
+.dropzone{min-height:100px;border:2px dashed #334155;border-radius:12px;margin:8px;padding:14px;transition:all .3s;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.dropzone.over{border-color:#60a5fa;background:#1e293b40;box-shadow:inset 0 0 30px rgba(96,165,250,.08)}
+.dropzone-label{width:100%;text-align:center;color:#475569;font-size:12px;font-weight:500;padding:16px 0}
+.dropped-chip{background:#1e293b;border:1px solid #475569;border-radius:6px;padding:5px 10px;font-size:10px;font-weight:600;display:flex;align-items:center;gap:6px;animation:chipIn .3s ease}
+.dropped-chip .x{cursor:pointer;color:#64748b;font-weight:800;font-size:12px;margin-left:4px}.dropped-chip .x:hover{color:#ef4444}
+@keyframes chipIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+.net-toggles{margin:8px;padding:10px;background:#1e293b;border-radius:10px;border:1px solid #334155}
+.net-toggles h3{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.toggle-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.toggle-item{display:flex;align-items:center;gap:6px;font-size:9px;color:#94a3b8;padding:3px 6px;border-radius:4px;transition:background .2s}
+.toggle-item:hover{background:#334155}
+.toggle-item input[type=checkbox]{accent-color:#ef4444;width:12px;height:12px}
+.toggle-item label{cursor:pointer;font-weight:500}
+.toggle-item.active{background:#7f1d1d40;color:#fca5a5}
+.tree-panel{background:#0f172a;padding:12px;overflow-y:auto}
+.tree-node{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:8px;opacity:0;transform:translateY(12px);transition:all .4s ease}
+.tree-node.show{opacity:1;transform:translateY(0)}
+.tree-node.step-fetch{border-left:3px solid #3b82f6}
+.tree-node.step-client{border-left:3px solid #f97316}
+.tree-node.step-standalone{border-left:3px solid #22c55e}
+.tree-node.step-network{border-left:3px solid #a855f7}
+.tree-node.step-api{border-left:3px solid #eab308}
+.tree-node.step-remediation{border-left:3px solid #06b6d4}
+.tree-node.step-sr{border-left:3px solid #ef4444}
+.tree-node.step-gap{border-left:3px solid #f43f5e;background:#1a0a0e;border:1px solid #7f1d1d}
+.tree-node.step-done{border-left:3px solid #22c55e}
+.tree-node.step-voc{border-left:3px solid #ec4899}
+.node-header{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.node-step{font-size:8px;font-weight:800;padding:2px 6px;border-radius:3px;letter-spacing:.5px}
+.step-bg-blue{background:#1e40af;color:#fff}.step-bg-orange{background:#c2410c;color:#fff}
+.step-bg-green{background:#15803d;color:#fff}.step-bg-purple{background:#7e22ce;color:#fff}
+.step-bg-yellow{background:#a16207;color:#fff}.step-bg-cyan{background:#0e7490;color:#fff}
+.step-bg-red{background:#b91c1c;color:#fff}.step-bg-pink{background:#be185d;color:#fff}
+.node-title{font-size:12px;font-weight:700;color:#e2e8f0}
+.node-body{font-size:10px;color:#94a3b8;line-height:1.5;margin-top:4px}
+.node-body strong{color:#cbd5e1}
+.api-badge{display:inline-block;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px;margin:1px}
+.api-ok{background:#14532d;color:#4ade80}.api-partial{background:#713f12;color:#fbbf24}.api-none{background:#7f1d1d;color:#fca5a5}
+.connector{width:2px;height:12px;background:#334155;margin:0 0 0 18px}
+.results-bar{background:#1e293b;border-top:1px solid #334155;padding:12px;margin:0 8px 8px;border-radius:10px;border:1px solid #334155}
+.result-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px}
+.result-card{background:#0f172a;border-radius:8px;padding:10px;border:1px solid #334155}
+.result-label{font-size:9px;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.result-value{font-size:14px;font-weight:800}
+.v-resolved{color:#4ade80}.v-sr{color:#fbbf24}.v-undiag{color:#f87171}
+.result-list{font-size:10px;color:#94a3b8;line-height:1.6;margin-top:4px}
+.result-list li{list-style:none;padding-left:12px;position:relative}
+.result-list li::before{content:'';position:absolute;left:0;top:6px;width:5px;height:5px;border-radius:50%}
+.result-list li.act::before{background:#4ade80}
+.result-list li.sr::before{background:#fbbf24}
+.result-list li.gap::before{background:#f87171}
+
+/* VOC INPUT */
+.voc-section{margin:8px;padding:12px;background:#1e293b;border-radius:10px;border:1px solid #334155}
+.voc-section h3{font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.voc-row{display:flex;gap:8px}
+.voc-input{flex:1;background:#0f172a;border:1px solid #334155;border-radius:8px;padding:10px;color:#e2e8f0;font-size:11px;resize:none;outline:none;font-family:'Inter',sans-serif;line-height:1.5}
+.voc-input:focus{border-color:#60a5fa;box-shadow:0 0 8px rgba(96,165,250,.15)}
+.voc-input::placeholder{color:#475569}
+.btn-analyze{background:linear-gradient(135deg,#2563eb,#7c3aed);color:#fff;border:none;border-radius:8px;padding:10px 16px;font-size:10px;font-weight:700;cursor:pointer;transition:all .2s;white-space:nowrap;align-self:flex-end}
+.btn-analyze:hover{transform:scale(1.03)}
+.presets{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.preset-btn{background:#0f172a;border:1px solid #334155;border-radius:20px;padding:4px 10px;font-size:9px;color:#94a3b8;cursor:pointer;transition:all .2s;font-weight:500}
+.preset-btn:hover{border-color:#60a5fa;color:#60a5fa;background:#1e293b}
+.detection-summary{margin-top:8px;padding:10px;background:#0f172a;border-radius:8px;border:1px solid #334155;display:none}
+.det-row{display:flex;align-items:flex-start;gap:6px;margin-bottom:4px}
+.det-label{font-size:9px;color:#64748b;font-weight:600;min-width:80px;text-transform:uppercase}
+.det-chips{display:flex;flex-wrap:wrap;gap:3px}
+.det-chip{font-size:8px;font-weight:700;padding:2px 6px;border-radius:3px}
+.det-chip-c{background:#1e3a5f;color:#60a5fa;border:1px solid #2563eb}
+.det-chip-n{background:#451a03;color:#fb923c;border:1px solid #c2410c}
+.det-chip-voc{background:#3b0764;color:#c084fc;border:1px solid #7c3aed}
+.det-chip-gap{background:#7f1d1d;color:#fca5a5;border:1px solid #dc2626}
+.det-kw{font-size:8px;color:#64748b;line-height:1.5;margin-top:2px}
+.confidence-bar{height:4px;border-radius:2px;margin-top:4px;background:#334155;overflow:hidden}
+.confidence-fill{height:100%;border-radius:2px;transition:width .5s ease}
+.conf-high{background:#4ade80}.conf-med{background:#fbbf24}.conf-low{background:#f87171}
+</style>
+</head>
+<body>
+
+<div class="header">
+<div>
+<h1>Airtel Mesh WiFi-6 MOP Simulator v2</h1>
+<p>Describe Customer Complaint (VOC) or Drag & Drop Issues, Toggle Network Conditions, Run Simulation to Trace MOP Decision Tree</p>
+</div>
+<div class="hdr-btns">
+<button class="btn-reset" onclick="resetAll()">Reset</button>
+<button class="btn-run" onclick="runSimulation()">Run Simulation</button>
+<button class="btn-export" onclick="exportResults()">Export Results</button>
+</div>
+</div>
+
+<div class="main">
+<div class="panel palette" id="palette">
+<div class="panel-title">Issue Palette</div>
+<div class="section-label">Client Issues (drag to workspace)</div>
+<div id="clientCards"></div>
+<div class="section-label" style="margin-top:16px">Network Issues (optional)</div>
+<div id="networkCards"></div>
+</div>
+
+<div class="panel workspace">
+<div class="panel-title">Scenario Workspace</div>
+
+<!-- VOC INPUT SECTION -->
+<div class="voc-section">
+<h3>Step 1: Voice of Customer (VOC) Input</h3>
+<div class="voc-row">
+<textarea class="voc-input" id="vocInput" rows="3" placeholder="Type the customer's complaint here... e.g., 'WiFi is very slow in bedroom and keeps disconnecting at night'"></textarea>
+<button class="btn-analyze" onclick="analyzeVOC()">Analyze<br>VOC</button>
+</div>
+<div class="presets">
+<span class="preset-btn" onclick="usePreset(0)">Slow WiFi</span>
+<span class="preset-btn" onclick="usePreset(1)">Weak Signal</span>
+<span class="preset-btn" onclick="usePreset(2)">Keeps Disconnecting</span>
+<span class="preset-btn" onclick="usePreset(3)">Roaming Issues</span>
+<span class="preset-btn" onclick="usePreset(4)">Pod Offline</span>
+<span class="preset-btn" onclick="usePreset(5)">VoWiFi Drops</span>
+<span class="preset-btn" onclick="usePreset(6)">Can't Connect (GAP)</span>
+<span class="preset-btn" onclick="usePreset(7)">Night Drops</span>
+<span class="preset-btn" onclick="usePreset(8)">Old Device Slow</span>
+</div>
+<div class="detection-summary" id="detSummary"></div>
+</div>
+
+<div class="section-label" style="margin:4px 8px">Step 2: Review & Adjust Issues (or drag more from palette)</div>
+<div class="dropzone" id="dropzone">
+<div class="dropzone-label" id="dzLabel">Analyze VOC above or drag issues here to build your scenario</div>
+</div>
+<div class="net-toggles">
+<h3>Network Condition Overrides (toggle failing checks)</h3>
+<div class="toggle-grid" id="netToggles"></div>
+</div>
+<div class="results-bar" id="resultsBar" style="display:none">
+<div class="panel-title">Simulation Results</div>
+<div class="result-grid" id="resultGrid"></div>
+</div>
+</div>
+
+<div class="panel tree-panel">
+<div class="panel-title">MOP Decision Tree Trace</div>
+<div id="treeContainer">
+<div style="text-align:center;color:#334155;font-size:12px;padding:40px 10px">Describe a customer issue or drop issues, then Run Simulation</div>
+</div>
+</div>
+</div>
+<script>
+const CP={
+C1:{id:'C1',name:'Client Capability',desc:'Device HW limits throughput',standalone:true,urgency:'LOW',voc:['V2'],action:'Inform Client Limitation',errorState:'Limited',netChecks:[],apiStatus:'Available'},
+C2:{id:'C2',name:'Wi-Fi Standard',desc:'Legacy client (11n/11ac)',standalone:true,urgency:'LOW',voc:['V2'],action:'Educate / Separate SSID',errorState:'Legacy',netChecks:[],apiStatus:'Available'},
+C3:{id:'C3',name:'Link Speed TX/RX',desc:'PHY rate low or unstable',standalone:false,urgency:'HIGH',voc:['V2','V4'],action:'Check Location / Toggle WiFi',errorState:'Low/Fluctuating',netChecks:['N3','N9','N2','N8','N6','N7'],apiStatus:'Available'},
+C4:{id:'C4',name:'RSSI Real-time',desc:'Weak signal right now',standalone:false,urgency:'HIGH',voc:['V1','V2'],action:'Check Location / Toggle WiFi',errorState:'Low',netChecks:['N11','N1','N2','N3','N9'],apiStatus:'Available'},
+C5:{id:'C5',name:'RSSI 3-day Trend',desc:'Persistently weak signal',standalone:false,urgency:'MEDIUM',voc:['V1'],action:'Check Location / Toggle WiFi',errorState:'Consistently Low',netChecks:['N11','N1','N3','N9'],apiStatus:'Partial'},
+C6:{id:'C6',name:'Worst RSSI',desc:'Extreme low RSSI reported',standalone:false,urgency:'MEDIUM',voc:['V1'],action:'Check Location / Toggle WiFi',errorState:'Extreme Low',netChecks:['N11','N1','N3','N9'],apiStatus:'Derived'},
+C7:{id:'C7',name:'Connected Band',desc:'Client stuck on 2.4GHz',standalone:false,urgency:'MEDIUM',voc:['V2'],action:'Toggle WiFi / Band Steering',errorState:'Stuck 2.4GHz',netChecks:['N11','N3','N2','N7','N8'],apiStatus:'Available'},
+C8:{id:'C8',name:'TOT 2.4GHz 3-day',desc:'Most time on 2.4GHz band',standalone:false,urgency:'MEDIUM',voc:['V2'],action:'Check Coverage Layout',errorState:'High 2.4GHz %',netChecks:['N11','N1','N2','N3','N7'],apiStatus:'InDev'},
+C9:{id:'C9',name:'Roaming History',desc:'Excessive roaming events',standalone:false,urgency:'HIGH',voc:['V3','V4'],action:'Investigate Pod Stability',errorState:'Spikes',netChecks:['N3','N2','N7','N5','N4'],apiStatus:'InDev'},
+C10:{id:'C10',name:'Roaming Capability',desc:'Device lacks 802.11k/v/r',standalone:true,urgency:'MEDIUM',voc:['V3'],action:'Educate / Separate SSID',errorState:'Limited',netChecks:[],apiStatus:'Available'},
+C11:{id:'C11',name:'Roaming History Detail',desc:'Ping-pong between pods',standalone:false,urgency:'HIGH',voc:['V3','V4'],action:'Investigate Topology',errorState:'Fails/Intermittent',netChecks:['N4','N5','N3','N6'],apiStatus:'NoAPI'},
+C12:{id:'C12',name:'Event History',desc:'Disconnects/reboots logged',standalone:false,urgency:'HIGH',voc:['V3'],action:'Investigate Pod Health',errorState:'Drops/Reboots',netChecks:['N2','N4','N5','N6'],apiStatus:'InDev'},
+C13:{id:'C13',name:'BTM Failures',desc:'Client rejects steering',standalone:true,urgency:'HIGH',voc:['V3','V4'],action:'Educate Sticky Client',errorState:'High/Intermittent',netChecks:[],apiStatus:'NoAPI'}
+};
+const NP={
+N1:{id:'N1',name:'Pods in Network',errorState:'Insufficient',action:'Add Pod',urgency:'HIGH',impact:4,apiStatus:'Available'},
+N2:{id:'N2',name:'Pods Online/Offline',errorState:'Offline',action:'Reconnect Pod / Check Power',urgency:'CRITICAL',impact:5,apiStatus:'Available'},
+N3:{id:'N3',name:'RSSI of Each Pod',errorState:'Low (<-70dBm)',action:'SR Pod Placement',urgency:'HIGH',impact:4,apiStatus:'Available'},
+N4:{id:'N4',name:'Pod Uptime',errorState:'Low / Reboots',action:'SR Pod Replacement',urgency:'HIGH',impact:4,apiStatus:'NoAPI'},
+N5:{id:'N5',name:'Pod Reboot Count',errorState:'High (>2/day)',action:'SR Pod Replacement',urgency:'HIGH',impact:4,apiStatus:'NoAPI'},
+N6:{id:'N6',name:'Backhaul Quality 24h',errorState:'Degraded',action:'Reboot Root / SR',urgency:'HIGH',impact:4,apiStatus:'NoAPI'},
+N7:{id:'N7',name:'Current Topology',errorState:'>2 Hops',action:'Educate / Relocate',urgency:'MEDIUM',impact:3,apiStatus:'Available'},
+N8:{id:'N8',name:'Devices Per Pod',errorState:'Overloaded',action:'Reboot / Balance',urgency:'MEDIUM',impact:3,apiStatus:'Available'},
+N9:{id:'N9',name:'Backhaul Quality',errorState:'Poor',action:'SR Pod Placement',urgency:'HIGH',impact:4,apiStatus:'Available'},
+N10:{id:'N10',name:'Software Version',errorState:'Outdated',action:'FOTA Upgrade',urgency:'HIGH',impact:4,apiStatus:'Available'},
+N11:{id:'N11',name:'Coverage',errorState:'Dead Zones',action:'Add Pod + SR',urgency:'HIGH',impact:4,apiStatus:'Derived'}
+};
+const REMED={
+'Pod Offline':{trigger:'N2',actions:['Reboot the pod','Check power supply'],srType:'Pod Replacement SR'},
+'Poor Coverage':{trigger:'N11',actions:['Relocate pods','Remove hindrances','Offer new pod connection'],srType:'Add Pod SR'},
+'Poor Backhaul':{trigger:'N9',actions:['Relocate pods','Remove hindrances'],srType:'Pod Placement SR'},
+'Topology Mismatch':{trigger:'N7',actions:['Relocate pods','Remove hindrances'],srType:'Pod Placement SR'},
+'Pod Instability':{trigger:'N4,N5',actions:['Check and upgrade firmware','Check power supply'],srType:'Pod Replacement SR'},
+'Insufficient Pods':{trigger:'N1',actions:['Add new pod'],srType:'Add Pod SR'},
+'Overloaded Pod':{trigger:'N8',actions:['Reboot pod','Balance device distribution'],srType:null},
+'Outdated Firmware':{trigger:'N10',actions:['Trigger FOTA'],srType:'FOTA SR'}
+};
+
+let droppedIssues=[];
+let netFailing={};
+let simResults=null;
+let vocText='';
+let vocDetection=null;
+
+// ══════════════════════════════════════════════════════════════
+// VOC NLP ENGINE
+// ══════════════════════════════════════════════════════════════
+const PRESETS=[
+{text:"My WiFi speed is very slow. Pages take forever to load and streaming keeps buffering.",label:'Slow WiFi'},
+{text:"I have no WiFi signal in my bedroom and the signal is very weak in the kitchen. Dead zone in basement.",label:'Weak Signal'},
+{text:"WiFi keeps disconnecting every 30 minutes. It drops randomly and I have to reconnect manually.",label:'Keeps Disconnecting'},
+{text:"WiFi keeps switching between pods when I walk around the house. Call drops during handoff. Device ping-pongs.",label:'Roaming Issues'},
+{text:"One of my mesh pods is offline. The light is off and it won't come back even after checking power cable.",label:'Pod Offline'},
+{text:"My VoWiFi calls keep dropping. Teams video calls freeze when I move between rooms. Voice quality is terrible.",label:'VoWiFi Drops'},
+{text:"My new iPhone cannot connect to WiFi at all. Password is correct but it just won't connect. Authentication fails.",label:"Can't Connect (GAP)"},
+{text:"WiFi drops every night between 2-4 AM. During the day everything is fine. Happens consistently for a week.",label:'Night Drops'},
+{text:"My old laptop from 2018 gets very slow WiFi. It's WiFi 4 only. Other new devices are fine.",label:'Old Device Slow'}
+];
+
+const KW_CLIENT=[
+{keywords:['slow','speed','throughput','buffering','loading','lag','latency'],ids:['C3'],reason:'Speed/throughput issue'},
+{keywords:['old device','legacy device','wifi 4','wifi 5','11n','11ac','old laptop','old phone','2018','2017','2016'],ids:['C1','C2'],reason:'Legacy/old device'},
+{keywords:['weak signal','poor signal','low signal','no signal','signal drops','signal weak','bars low','low bars'],ids:['C4'],reason:'Weak signal detected'},
+{keywords:['always weak','consistently poor','for days','for weeks','persistent','persistently'],ids:['C5'],reason:'Persistent signal issue'},
+{keywords:['worst signal','sometimes terrible','extreme low','worst rssi'],ids:['C6'],reason:'Extreme signal drop'},
+{keywords:['2.4ghz','2.4 ghz','stuck on 2.4','not on 5ghz','wrong band','stuck 2.4'],ids:['C7'],reason:'Band issue (stuck 2.4GHz)'},
+{keywords:['always 2.4','mostly 2.4','never 5ghz','80% on 2.4','mostly on 2.4'],ids:['C8'],reason:'Prolonged 2.4GHz usage'},
+{keywords:['band steering','steering','btm','reject steering',"won't switch band",'sticky client'],ids:['C13'],reason:'BSS Transition/steering failure'},
+{keywords:['disconnect','drops','dropping','keeps disconnecting','intermittent','unstable','cuts out','goes offline','reconnect'],ids:['C12'],reason:'Disconnection events'},
+{keywords:['roaming','keeps switching','handoff','hand off','ping-pong','ping pong','moves between pods','walking around'],ids:['C9'],reason:'Roaming issues'},
+{keywords:["can't roam","doesn't roam",'no roam','stuck on one pod','no handoff'],ids:['C10'],reason:'Roaming capability issue'},
+{keywords:['roam fails','roaming fails','failed handoff','roam failure'],ids:['C11'],reason:'Roaming failures'},
+{keywords:['vowifi','wifi calling','call drops','call quality','voice quality','teams','zoom','video call','facetime','video freeze'],ids:['C3','C4','C9'],reason:'Voice/Video call issue'},
+];
+
+const KW_NETWORK=[
+{keywords:['pod offline','pod down','pod not working','light off','not blinking','one pod dead'],ids:['N2'],reason:'Pod offline'},
+{keywords:['dead zone','no coverage','bedroom','bathroom','basement','garage','garden','kitchen','upstairs','downstairs','far from pod','far away'],ids:['N11','N1'],reason:'Coverage gap'},
+{keywords:['backhaul','backbone','mesh link','pod to pod','pod-to-pod','link between pods'],ids:['N9'],reason:'Backhaul quality'},
+{keywords:['topology','hops','daisy chain','chain','too many hops'],ids:['N7'],reason:'Topology issue'},
+{keywords:['too many devices','overloaded','many devices','crowded','50 devices','30 devices'],ids:['N8'],reason:'Device overload'},
+{keywords:['firmware','update','version','outdated','old software','needs update'],ids:['N10'],reason:'Firmware concern'},
+{keywords:['not enough pods','need more pods','only one pod','only 1 pod','2 pods','insufficient'],ids:['N1'],reason:'Insufficient pods'},
+{keywords:['night','2am','3am','2 am','3 am','every night','at night','nightly','certain time','scheduled'],ids:['N4','N5'],reason:'Scheduled/nightly — pod stability'},
+{keywords:['reboot','restart','power cycle','pod restarting','pod rebooting'],ids:['N5','N2'],reason:'Pod reboot issue'},
+];
+
+const KW_GAP=[
+{keywords:['cannot connect',"can't connect","won't connect",'unable to connect','authentication fail','password wrong','not connecting'],desc:'Connection failure — NOT in MOP (assumes client connected)'},
+{keywords:['no internet','connected but no internet','dns','websites won\'t load','pages not loading','no browsing'],desc:'L3+/DNS issue — NOT in MOP scope'},
+{keywords:['gaming','high ping','packet loss','jitter','game lag'],desc:'Latency/jitter — No dedicated precheck in MOP (partial via C3)'},
+{keywords:['unknown device','security','hacked','unauthorized','rogue','intruder'],desc:'Security issue — NOT in MOP scope'},
+{keywords:['guest network','guest wifi','guest ssid','second ssid'],desc:'Guest network — NOT in MOP scope'},
+];
+
+const KW_VOC_CAT={
+V1:['coverage','dead zone','signal','reach','no signal','weak','basement','bedroom'],
+V2:['slow','speed','buffering','throughput','loading','lag','bandwidth'],
+V3:['disconnect','drops','offline','unstable','intermittent','cuts out','reconnect'],
+V4:['call','vowifi','voice','video','teams','zoom','facetime','wifi calling'],
+V5:['firmware','update','version','software','fota'],
+};
+
+function analyzeVOC(){
+  const text=document.getElementById('vocInput').value.trim();
+  if(!text){alert('Please type a customer complaint first.');return;}
+  vocText=text;
+  const lower=text.toLowerCase();
+  const detectedC=new Set();
+  const detectedN=new Set();
+  const detectedGaps=[];
+  const matchedKeywords=[];
+  const vocCategories=new Set();
+
+  // Client keyword scan
+  KW_CLIENT.forEach(rule=>{
+    rule.keywords.forEach(kw=>{
+      if(lower.includes(kw)){
+        rule.ids.forEach(id=>detectedC.add(id));
+        matchedKeywords.push({kw,ids:rule.ids.join(','),reason:rule.reason});
+      }
+    });
+  });
+
+  // Network keyword scan
+  KW_NETWORK.forEach(rule=>{
+    rule.keywords.forEach(kw=>{
+      if(lower.includes(kw)){
+        rule.ids.forEach(id=>detectedN.add(id));
+        matchedKeywords.push({kw,ids:rule.ids.join(','),reason:rule.reason});
+      }
+    });
+  });
+
+  // Gap detection
+  KW_GAP.forEach(rule=>{
+    rule.keywords.forEach(kw=>{
+      if(lower.includes(kw)){
+        detectedGaps.push(rule.desc);
+        matchedKeywords.push({kw,ids:'GAP',reason:rule.desc});
+      }
+    });
+  });
+
+  // VOC category
+  Object.entries(KW_VOC_CAT).forEach(([cat,kws])=>{
+    kws.forEach(kw=>{if(lower.includes(kw))vocCategories.add(cat);});
+  });
+  if(vocCategories.size===0) vocCategories.add('V2');
+
+  // Confidence
+  const uniqueMatches=new Set(matchedKeywords.map(m=>m.kw)).size;
+  const confidence=uniqueMatches>=5?'HIGH':uniqueMatches>=2?'MEDIUM':'LOW';
+
+  vocDetection={clientIds:[...detectedC],networkIds:[...detectedN],gaps:[...new Set(detectedGaps)],vocCats:[...vocCategories],keywords:matchedKeywords,confidence,text};
+
+  // Add to dropzone
+  [...detectedC].forEach(id=>{
+    if(!droppedIssues.find(x=>x.id===id)) droppedIssues.push({id,type:'client'});
+  });
+  [...detectedN].forEach(id=>{
+    if(!droppedIssues.find(x=>x.id===id)) droppedIssues.push({id,type:'network'});
+    netFailing[id]=true;
+  });
+  renderDropzone();
+  renderNetToggles();
+
+  // Show detection summary
+  const ds=document.getElementById('detSummary');ds.style.display='block';
+  const confCls=confidence==='HIGH'?'conf-high':confidence==='MEDIUM'?'conf-med':'conf-low';
+  const confPct=confidence==='HIGH'?90:confidence==='MEDIUM'?55:25;
+
+  let html='<div class="det-row"><span class="det-label">VOC Category</span><div class="det-chips">'+[...vocCategories].map(v=>{
+    const names={V1:'Coverage',V2:'Slow WiFi',V3:'Disconnection',V4:'VoWiFi/Call',V5:'Firmware'};
+    return '<span class="det-chip det-chip-voc">'+v+': '+(names[v]||v)+'</span>';
+  }).join('')+'</div></div>';
+
+  if(detectedC.size>0) html+='<div class="det-row"><span class="det-label">Client Issues</span><div class="det-chips">'
+    +[...detectedC].map(c=>'<span class="det-chip det-chip-c">'+c+': '+CP[c].name+'</span>').join('')+'</div></div>';
+
+  if(detectedN.size>0) html+='<div class="det-row"><span class="det-label">Network Issues</span><div class="det-chips">'
+    +[...detectedN].map(n=>'<span class="det-chip det-chip-n">'+n+': '+NP[n].name+'</span>').join('')+'</div></div>';
+
+  if(detectedGaps.length>0) html+='<div class="det-row"><span class="det-label">MOP Gaps</span><div class="det-chips">'
+    +detectedGaps.map(g=>'<span class="det-chip det-chip-gap">'+g+'</span>').join('')+'</div></div>';
+
+  // Unique keyword matches
+  const uniqueKws=[...new Set(matchedKeywords.map(m=>'"'+m.kw+'" -> '+m.ids))];
+  html+='<div class="det-kw"><strong>Keyword Matches ('+uniqueKws.length+'):</strong> '+uniqueKws.slice(0,12).join(' | ')+(uniqueKws.length>12?' ...+'+(uniqueKws.length-12)+' more':'')+'</div>';
+
+  html+='<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="font-size:8px;color:#64748b;font-weight:600">CONFIDENCE: '+confidence+'</span><div class="confidence-bar" style="flex:1"><div class="confidence-fill '+confCls+'" style="width:'+confPct+'%"></div></div></div>';
+
+  ds.innerHTML=html;
+}
+
+function usePreset(idx){
+  document.getElementById('vocInput').value=PRESETS[idx].text;
+  analyzeVOC();
+}
+
+// ══════════════════════════════════════════════════════════════
+// RENDER PALETTE
+// ══════════════════════════════════════════════════════════════
+function renderPalette(){
+  const cc=document.getElementById('clientCards');
+  const nc=document.getElementById('networkCards');
+  cc.innerHTML='';nc.innerHTML='';
+  Object.values(CP).forEach(c=>{
+    const cls=c.standalone?'standalone':(c.urgency==='HIGH'?'critical':'network');
+    const idCls=c.standalone?'id-standalone':(c.urgency==='HIGH'?'id-critical':'id-network');
+    const tagCls=c.standalone?'tag-s':'tag-n';
+    const tagTxt=c.standalone?'Standalone':'Network';
+    cc.innerHTML+=`<div class="issue-card ${cls}" draggable="true" ondragstart="onDragStart(event,'${c.id}','client')" title="${c.desc}">
+      <span class="issue-id ${idCls}">${c.id}</span>
+      <span class="issue-name">${c.name}</span>
+      <span class="issue-tag ${tagCls}">${tagTxt}</span>
+    </div>`;
+  });
+  Object.values(NP).forEach(n=>{
+    const cls=n.urgency==='CRITICAL'?'critical':'network';
+    const idCls=n.urgency==='CRITICAL'?'id-critical':'id-network';
+    nc.innerHTML+=`<div class="issue-card ${cls}" draggable="true" ondragstart="onDragStart(event,'${n.id}','network')" title="${n.errorState}">
+      <span class="issue-id ${idCls}">${n.id}</span>
+      <span class="issue-name">${n.name}</span>
+      <span class="issue-tag tag-n">${n.urgency}</span>
+    </div>`;
+  });
+}
+function renderNetToggles(){
+  const c=document.getElementById('netToggles');c.innerHTML='';
+  Object.values(NP).forEach(n=>{
+    const chk=netFailing[n.id]?'checked':'';
+    const act=netFailing[n.id]?'active':'';
+    c.innerHTML+=`<div class="toggle-item ${act}" id="ti_${n.id}">
+      <input type="checkbox" id="nt_${n.id}" ${chk} onchange="toggleNet('${n.id}',this.checked)">
+      <label for="nt_${n.id}">${n.id}: ${n.errorState}</label>
+    </div>`;
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// DRAG AND DROP
+// ══════════════════════════════════════════════════════════════
+function onDragStart(e,id,type){
+  e.dataTransfer.setData('text/plain',JSON.stringify({id,type}));
+  e.dataTransfer.effectAllowed='copy';
+}
+const dz=document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();e.dataTransfer.dropEffect='copy';dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>{dz.classList.remove('over');});
+dz.addEventListener('drop',e=>{
+  e.preventDefault();dz.classList.remove('over');
+  try{
+    const d=JSON.parse(e.dataTransfer.getData('text/plain'));
+    if(!droppedIssues.find(x=>x.id===d.id)){droppedIssues.push(d);renderDropzone();}
+  }catch(err){}
+});
+function renderDropzone(){
+  const lbl=document.getElementById('dzLabel');
+  if(droppedIssues.length===0){lbl.style.display='block';return;}
+  lbl.style.display='none';
+  dz.querySelectorAll('.dropped-chip').forEach(c=>c.remove());
+  droppedIssues.forEach(d=>{
+    const info=CP[d.id]||NP[d.id]||{name:d.id};
+    const isClient=d.type==='client';
+    const bgCol=isClient?(CP[d.id]&&CP[d.id].standalone?'#1e3a5f':'#451a03'):'#1a1a2e';
+    const borderCol=isClient?(CP[d.id]&&CP[d.id].standalone?'#3b82f6':'#f97316'):'#6366f1';
+    const chip=document.createElement('div');
+    chip.className='dropped-chip';chip.style.background=bgCol;chip.style.borderColor=borderCol;
+    chip.innerHTML=`<strong>${d.id}</strong> ${info.name} <span class="x" onclick="removeIssue('${d.id}')">&times;</span>`;
+    dz.appendChild(chip);
+  });
+}
+function removeIssue(id){
+  droppedIssues=droppedIssues.filter(x=>x.id!==id);
+  renderDropzone();
+  if(droppedIssues.length===0)document.getElementById('dzLabel').style.display='block';
+}
+function toggleNet(id,checked){
+  netFailing[id]=checked;
+  const ti=document.getElementById('ti_'+id);
+  if(checked)ti.classList.add('active');else ti.classList.remove('active');
+}
+function resetAll(){
+  droppedIssues=[];netFailing={};simResults=null;vocText='';vocDetection=null;
+  document.getElementById('vocInput').value='';
+  document.getElementById('detSummary').style.display='none';
+  renderDropzone();document.getElementById('dzLabel').style.display='block';
+  document.getElementById('treeContainer').innerHTML='<div style="text-align:center;color:#334155;font-size:12px;padding:40px 10px">Describe a customer issue or drop issues, then Run Simulation</div>';
+  document.getElementById('resultsBar').style.display='none';
+  renderNetToggles();
+}
+
+// ══════════════════════════════════════════════════════════════
+// SIMULATION ENGINE
+// ══════════════════════════════════════════════════════════════
+function runSimulation(){
+  if(droppedIssues.length===0){alert('Analyze a VOC or drop at least one issue first.');return;}
+  const tree=document.getElementById('treeContainer');tree.innerHTML='';
+  const nodes=[];const gaps=[];const actions=[];const srs=[];const apiBlockers=[];
+  let overallVerdict='RESOLVED';
+  const clientIssues=droppedIssues.filter(d=>d.type==='client').map(d=>CP[d.id]).filter(Boolean);
+  const networkIssues=droppedIssues.filter(d=>d.type==='network').map(d=>NP[d.id]).filter(Boolean);
+  networkIssues.forEach(n=>{netFailing[n.id]=true;});
+  renderNetToggles();
+
+  // Step 0: VOC
+  if(vocDetection){
+    const v=vocDetection;
+    nodes.push({cls:'step-voc',step:'VOC',stepCls:'step-bg-pink',title:'Voice of Customer Analysis',
+      body:'"<em>'+v.text.substring(0,120)+(v.text.length>120?'...':'')+
+      '</em>"<br><br>VOC Category: <strong>'+v.vocCats.join(', ')+
+      '</strong><br>Detected Client: <strong>'+v.clientIds.join(', ')+
+      '</strong> | Network: <strong>'+(v.networkIds.join(', ')||'None')+
+      '</strong><br>Confidence: <strong>'+v.confidence+'</strong>'
+      +(v.gaps.length>0?'<br><span style="color:#fca5a5;font-weight:700">MOP Gaps in VOC: '+v.gaps.join('; ')+'</span>':'')});
+    if(v.gaps.length>0){
+      v.gaps.forEach(g=>{
+        gaps.push({id:'VOC-GAP',name:'VOC Outside MOP',type:'Coverage',severity:'High',desc:g});
+      });
+    }
+  }
+
+  // Step 1
+  nodes.push({cls:'step-fetch',step:'STEP 1',stepCls:'step-bg-blue',title:'Fetching Client & Network Prechecks',
+    body:'<strong>'+clientIssues.length+'</strong> client issues and <strong>'+Object.values(netFailing).filter(Boolean).length+'</strong> network conditions flagged.'});
+
+  const standalones=[];const networkCorrelated=[];const allNetChecksNeeded=new Set();
+
+  clientIssues.forEach(c=>{
+    const apiTag=c.apiStatus==='Available'?'<span class="api-badge api-ok">API OK</span>':
+      c.apiStatus==='NoAPI'?'<span class="api-badge api-none">NO API</span>':
+      '<span class="api-badge api-partial">'+c.apiStatus.toUpperCase()+'</span>';
+    if(c.standalone){
+      standalones.push(c);
+      nodes.push({cls:'step-standalone',step:'CLIENT',stepCls:'step-bg-green',
+        title:c.id+': '+c.name+' — STANDALONE',
+        body:'Error: <strong>'+c.errorState+'</strong> '+apiTag+'<br><strong style="color:#4ade80">Standalone</strong> — Education: <strong>'+c.action+'</strong>'});
+      actions.push('Educate: '+c.id+' — '+c.action);
+    }else{
+      networkCorrelated.push(c);
+      c.netChecks.forEach(n=>allNetChecksNeeded.add(n));
+      const clientApiGaps=c.netChecks.filter(nid=>{const np=NP[nid];return np&&np.apiStatus==='NoAPI';});
+      if(c.apiStatus==='NoAPI'||c.apiStatus==='InDev') apiBlockers.push(c.id+' ('+c.name+') — '+c.apiStatus);
+      clientApiGaps.forEach(nid=>{const k=nid+' ('+NP[nid].name+') — '+NP[nid].apiStatus;if(!apiBlockers.includes(k))apiBlockers.push(k);});
+      let nch=c.netChecks.map(nid=>{const np=NP[nid];const as=np?np.apiStatus:'?';const ab=as==='Available'?'<span class="api-badge api-ok">OK</span>':as==='NoAPI'?'<span class="api-badge api-none">NO API</span>':'<span class="api-badge api-partial">'+as+'</span>';const f=netFailing[nid]?'<strong style="color:#f87171"> FAIL</strong>':'<span style="color:#4ade80"> OK</span>';return nid+' '+ab+f;}).join(' | ');
+      nodes.push({cls:'step-client',step:'CLIENT',stepCls:'step-bg-orange',title:c.id+': '+c.name+' — NETWORK-CORRELATED',
+        body:'Error: <strong>'+c.errorState+'</strong> '+apiTag+' | Urgency: <strong>'+c.urgency+'</strong><br><strong style="color:#fb923c">Network-Caused</strong><br>Net Checks: '+nch+(clientApiGaps.length?'<br><span style="color:#f87171;font-weight:700">API GAPS: '+clientApiGaps.join(', ')+'</span>':'')});
+    }
+  });
+
+  if(allNetChecksNeeded.size>0||Object.values(netFailing).some(Boolean)){
+    nodes.push({cls:'step-network',step:'STEP 3',stepCls:'step-bg-purple',title:'Validating Network Prechecks',
+      body:'Checking <strong>'+allNetChecksNeeded.size+'</strong> network data points...'});
+    const failingNets=[];
+    [...allNetChecksNeeded].forEach(nid=>{
+      const np=NP[nid];if(!np)return;const failing=netFailing[nid];
+      const apiTag=np.apiStatus==='Available'?'<span class="api-badge api-ok">OK</span>':np.apiStatus==='NoAPI'?'<span class="api-badge api-none">NO API</span>':'<span class="api-badge api-partial">'+np.apiStatus+'</span>';
+      const status=failing?'<strong style="color:#f87171">FAIL — '+np.errorState+'</strong>':'<strong style="color:#4ade80">PASS</strong>';
+      if(np.apiStatus==='NoAPI'){
+        nodes.push({cls:'step-gap',step:'GAP',stepCls:'step-bg-red',title:nid+': '+np.name+' — NO API',
+          body:status+' '+apiTag+'<br><span style="color:#fca5a5">Cannot verify. Agent blind on '+np.name+'.</span>'});
+        gaps.push({id:nid,name:np.name,type:'API',severity:'Critical',desc:nid+' has no API.'});
+      }else{
+        nodes.push({cls:failing?'step-sr':'step-api',step:'CHECK',stepCls:failing?'step-bg-red':'step-bg-yellow',
+          title:nid+': '+np.name+' — '+(failing?'FAIL':'PASS'),body:status+' '+apiTag+(failing?'<br>Action: <strong>'+np.action+'</strong>':'')});
+      }
+      if(failing)failingNets.push(nid);
+    });
+    Object.keys(netFailing).forEach(nid=>{if(netFailing[nid]&&!allNetChecksNeeded.has(nid)){failingNets.push(nid);}});
+
+    if(failingNets.length>0){
+      nodes.push({cls:'step-remediation',step:'STEP 4',stepCls:'step-bg-cyan',title:'Remediation Protocol',body:'<strong>'+failingNets.length+'</strong> checks failing.'});
+      const applied=new Set();
+      failingNets.forEach(nid=>{
+        Object.entries(REMED).forEach(([name,r])=>{
+          if(r.trigger.includes(nid)&&!applied.has(name)){
+            applied.add(name);r.actions.forEach(a=>actions.push(a));
+            if(r.srType)srs.push({type:r.srType,trigger:name,nid});
+            nodes.push({cls:'step-remediation',step:'FIX',stepCls:'step-bg-cyan',title:'Remediation: '+name,
+              body:'Trigger: <strong>'+nid+'</strong><br>Actions: <strong>'+r.actions.join(', ')+'</strong>'+(r.srType?'<br>SR: <strong>'+r.srType+'</strong>':'')});
+          }
+        });
+      });
+      overallVerdict=srs.length>0?'SR_REQUIRED':'RESOLVED';
+    }
+  }
+
+  if(clientIssues.length===0&&networkIssues.length>0)gaps.push({id:'LOGIC-001',name:'Proactive Detection',type:'Logic',severity:'High',desc:'No client complaints — MOP cannot trigger proactive diagnosis.'});
+  if(standalones.length>0&&networkCorrelated.length>0)gaps.push({id:'LOGIC-002',name:'Mixed Scenario',type:'Logic',severity:'Medium',desc:'Standalone+network mixed. MOP has no priority sequence.'});
+  if(networkCorrelated.length>=3)gaps.push({id:'LOGIC-003',name:'Multi-Failure',type:'Logic',severity:'High',desc:networkCorrelated.length+' concurrent failures. No prioritization.'});
+  if(apiBlockers.length>=3){overallVerdict='UNDIAGNOSABLE';gaps.push({id:'API-CRIT',name:'Massive API Gaps',type:'API',severity:'Critical',desc:apiBlockers.length+' data points lack APIs.'});}
+  else if(apiBlockers.length>0&&overallVerdict==='RESOLVED')overallVerdict='SR_REQUIRED';
+
+  if(gaps.length>0)nodes.push({cls:'step-gap',step:'GAPS',stepCls:'step-bg-red',title:'Gaps: '+gaps.length,
+    body:gaps.map(g=>'<div style="margin-bottom:4px"><strong style="color:#fca5a5">['+g.severity.toUpperCase()+'] '+g.id+': '+g.name+'</strong><br>'+g.desc+'</div>').join('')});
+
+  const vColor=overallVerdict==='RESOLVED'?'#4ade80':overallVerdict==='SR_REQUIRED'?'#fbbf24':'#f87171';
+  const vLabel=overallVerdict==='RESOLVED'?'RESOLVED OVER CALL':overallVerdict==='SR_REQUIRED'?'SR REQUIRED':'UNDIAGNOSABLE';
+  nodes.push({cls:'step-done',step:'VERDICT',stepCls:overallVerdict==='RESOLVED'?'step-bg-green':overallVerdict==='SR_REQUIRED'?'step-bg-yellow':'step-bg-red',
+    title:'Final Verdict: '+vLabel,body:'<span style="font-size:16px;font-weight:800;color:'+vColor+'">'+vLabel+'</span><br>Actions: '+actions.length+' | SRs: '+srs.length+' | Gaps: '+gaps.length});
+
+  nodes.forEach((n,i)=>{setTimeout(()=>{
+    if(i>0){const conn=document.createElement('div');conn.className='connector';tree.appendChild(conn);}
+    const div=document.createElement('div');div.className='tree-node '+n.cls;
+    div.innerHTML='<div class="node-header"><span class="node-step '+n.stepCls+'">'+n.step+'</span><span class="node-title">'+n.title+'</span></div><div class="node-body">'+n.body+'</div>';
+    tree.appendChild(div);requestAnimationFrame(()=>{requestAnimationFrame(()=>{div.classList.add('show');});});
+    tree.scrollTop=tree.scrollHeight;
+  },i*250);});
+
+  simResults={verdict:overallVerdict,vLabel,actions,srs,gaps,apiBlockers,standalones,networkCorrelated};
+  setTimeout(()=>{renderResults();},nodes.length*250+200);
+}
+
+function renderResults(){
+  if(!simResults)return;const r=simResults;
+  document.getElementById('resultsBar').style.display='block';
+  const grid=document.getElementById('resultGrid');
+  const vCls=r.verdict==='RESOLVED'?'v-resolved':r.verdict==='SR_REQUIRED'?'v-sr':'v-undiag';
+  grid.innerHTML=`
+  <div class="result-card"><div class="result-label">Verdict</div><div class="result-value ${vCls}">${r.vLabel}</div>
+  <div style="font-size:9px;color:#64748b;margin-top:4px">Standalone: ${r.standalones.length} | Network: ${r.networkCorrelated.length}</div></div>
+  <div class="result-card"><div class="result-label">Actions (${r.actions.length})</div>
+  <ul class="result-list">${r.actions.map(a=>'<li class="act">'+a+'</li>').join('')||'<li>None</li>'}</ul></div>
+  <div class="result-card"><div class="result-label">SRs (${r.srs.length})</div>
+  <ul class="result-list">${r.srs.map(s=>'<li class="sr">'+s.type+' ('+s.trigger+')</li>').join('')||'<li style="color:#4ade80">None</li>'}</ul></div>
+  <div class="result-card"><div class="result-label">Gaps (${r.gaps.length})</div>
+  <ul class="result-list">${r.gaps.map(g=>'<li class="gap">['+g.severity+'] '+g.name+'</li>').join('')||'<li style="color:#4ade80">None</li>'}</ul>
+  ${r.apiBlockers.length?'<div style="margin-top:4px;font-size:9px;color:#fca5a5">API: '+r.apiBlockers.join(', ')+'</div>':''}</div>`;
+}
+
+function exportResults(){
+  if(!simResults){alert('Run simulation first.');return;}
+  const r=simResults;const sep='='.repeat(60);const ln=[];
+  ln.push(sep);ln.push('  AIRTEL MESH WiFi-6 MOP SIMULATOR v2 — RESULTS');ln.push(sep);
+  ln.push('Generated: '+new Date().toISOString());ln.push('');
+  if(vocText){ln.push('VOC INPUT: "'+vocText+'"');ln.push('');}
+  ln.push('SCENARIO:');droppedIssues.forEach(d=>{const info=CP[d.id]||NP[d.id]||{};ln.push('  ['+d.type.toUpperCase()+'] '+d.id+': '+(info.name||d.id));});
+  ln.push('');ln.push('NET FAILING:');Object.keys(netFailing).filter(k=>netFailing[k]).forEach(k=>{ln.push('  '+k+': '+NP[k].errorState);});
+  ln.push('');ln.push('VERDICT: '+r.vLabel);ln.push('');
+  ln.push('ACTIONS:');r.actions.forEach(a=>ln.push('  - '+a));
+  ln.push('');ln.push('SRs:');r.srs.forEach(s=>ln.push('  - '+s.type+' ('+s.trigger+')'));if(!r.srs.length)ln.push('  None');
+  ln.push('');ln.push('GAPS:');r.gaps.forEach(g=>ln.push('  ['+g.severity+'] '+g.id+': '+g.desc));if(!r.gaps.length)ln.push('  None');
+  ln.push('');ln.push('API BLOCKERS:');r.apiBlockers.forEach(a=>ln.push('  - '+a));if(!r.apiBlockers.length)ln.push('  None');
+  ln.push('');ln.push(sep);
+  const blob=new Blob([ln.join('\n')],{type:'text/plain'});
+  const a=document.createElement('a');a.download='MOP_Sim_v2_'+new Date().toISOString().slice(0,10)+'.txt';
+  a.href=URL.createObjectURL(blob);a.click();
+}
+
+renderPalette();renderNetToggles();
+</script></body></html>
